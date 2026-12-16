@@ -1,0 +1,35 @@
+name: Publish iOS radio
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: radio-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and synchronize public Android catalog
+        run: |
+          mkdir -p public
+          cp index.html style.css app.js manifest.webmanifest sw.js icon-*.png stations.json cities.json public/
+          python3 scripts/sync_catalog.py public
+          node --check public/app.js
+          node --check public/sw.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+        id: deployment
